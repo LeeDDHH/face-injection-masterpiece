@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Allow network connections only to this origin.
+      @mediapipe/tasks-vision (1.4.0) creates a usage logger whenever a task is created and
+      POSTs performance stats to https://odml.pa.googleapis.com/v1/log every 60 s. There is
+      no public option to turn it off, so this CSP blocks it.
+      Expected side effect: Chrome's console shows two CSP errors when the logger first tries to
+      send ("Connecting to 'https://odml.pa.googleapis.com/v1/log' violates ... connect-src" and
+      "Fetch API cannot load ..."). They are harmless: after the first failure the logger stops
+      its timer. Do not "fix" them by widening connect-src.
+      See docs/implementation-notes.md (외부 전송 차단).
+    -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>명화 표정 카메라</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

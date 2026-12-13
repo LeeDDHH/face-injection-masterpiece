@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Artwork } from './artworks'
+import { activeSlots, COMPOSITE_MODES, type CompositeMode } from './compositeMode'
+import { drawComposite, type SlotSource } from './compositor'
+import { EYE_INDICES, MOUTH_INDICES, loadFaceLandmarker } from './faceLandmarker'
+import { fitToAspect, landmarkBounds, smoothRect, type Rect } from './geometry'
+
+type Status =
+  | { kind: 'loading' }
+  | { kind: 'ready' }
+  | { kind: 'error'; message: string }
+
+const PADDING = { eyes: 0.35, mouth: 0.4 }
+const SMOOTHING = 0.45
+
+interface Props {
+  artwork: Artwork
+  mode: CompositeMode
+  onModeChange: (mode: CompositeMode) => void
+  onCapture: (blob: Blob) => void
+  onBack: () => void
+}
+
+function describeError(err: unknown): string {
+  if (err instanceof DOMException) {
+    if (err.name === 'NotAllowedError') {
+      return '카메라 권한이 거부되었습니다. 주소창 왼쪽의 사이트 설정에서 카메라를 허용한 뒤 다시 시도해 주세요.'
+    }
+    if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
+      return '사용할 수 있는 카메라를 찾지 못했습니다.'
+    }
+    if (err.name === 'NotReadableError') {
+      return '다른 앱이 카메라를 사용 중입니다. 해당 앱을 닫고 다시 시도해 주세요.'
+    }
+  }
+  if (!window.isSecureContext) return '카메라는 HTTPS 또는 localhost에서만 사용할 수 있습니다.'
+  return '얼굴 인식 모델이나 카메라를 준비하지 못했습니다. 다시 시도해 주세요.'
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error(`image load failed: ${src}`))
+    img.src = src
+  })
+}
+
+export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [status, setStatus] = useState<Status>({ kind: 'loading' })
+  const [faceFound, setFaceFound] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [capturing, setCapturing] = useState(false)
+  // The frame loop reads the mode from a ref so switching modes does not restart the camera.
+  const modeRef = useRef(mode)
+  useEffect(() => {
+    modeRef.current = mode
+  }, [mode])
+
+  useEffect(() => {
+    let cancelled = false
+    let stream: MediaStream | null = null
+    let frame = 0
+    const video = videoRef.current!
+
+    async function start() {
+      const mediaPromise = navigator.mediaDevices
+        .getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        })
+        .then((m) => {
+          // Track the stream as soon as it exists so cleanup always stops it,
+          // even if the screen closed or the model failed meanwhile.
+          stream = m
+          if (cancelled) m.getTracks().forEach((t) => t.stop())
+          return m
+        })
+      const [landmarker, painting, media] = await Promise.all([
+        loadFaceLandmarker(),
+        loadImage(artwork.image),
+        mediaPromise,
+      ])
+      if (cancelled) return
+
+      const canvas = canvasRef.current!
+      video.srcObject = media
+      await video.play()
+      if (cancelled) return
+
+      canvas.width = artwork.width
+      canvas.height = artwork.height
+      const ctx = canvas.getContext('2d')!
+      const { eyes, mouth } = artwork.slots
+      let eyeCrop: Rect | null = null
+      let mouthCrop: Rect | null = null
+      let lastVideoTime = -1
+      let lastFound = false
+      setStatus({ kind: 'ready' })
+
+      const loop = () => {
+        if (cancelled) return
+        if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime
+          const result = landmarker.detectForVideo(video, performance.now())
+          const face = result.faceLandmarks[0]
+          const vw = video.videoWidth
+          const vh = video.videoHeight
+          const eyeBox = face ? landmarkBounds(face, EYE_INDICES, vw, vh) : null
+          const mouthBox = face ? landmarkBounds(face, MOUTH_INDICES, vw, vh) : null
+          if (eyeBox && mouthBox) {
+            eyeCrop = smoothRect(eyeCrop, fitToAspect(eyeBox, eyes.width / eyes.height, PADDING.eyes), SMOOTHING)
+            mouthCrop = smoothRect(
+              mouthCrop,
+              fitToAspect(mouthBox, mouth.width / mouth.height, PADDING.mouth),
+              SMOOTHING,
+            )
+          } else {
+            eyeCrop = null
+            mouthCrop = null
+          }
+          const found = eyeCrop !== null
+          if (found !== lastFound) {
+            lastFound = found
+            setFaceFound(found)
+          }
+        }
+        const crops = { eyes: eyeCrop, mouth: mouthCrop }
+        const slots: SlotSource[] = activeSlots(modeRef.current).map((name) => ({
+          dest: artwork.slots[name],
+          source: crops[name],
+        }))
+        drawComposite(ctx, painting, video, slots)
+        frame = requestAnimationFrame(loop)
+      }
+      frame = requestAnimationFrame(loop)
+    }
+
+    start().catch((err) => {
+      console.error(err)
+      stream?.getTracks().forEach((t) => t.stop())
+      if (!cancelled) setStatus({ kind: 'error', message: describeError(err) })
+    })
+
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      stream?.getTracks().forEach((t) => t.stop())
+      video.srcObject = null
+    }
+  }, [artwork, attempt])
+
+  const capture = useCallback(() => {
+    const canvas = canvasRef.current
+    if (!canvas || capturing) return
+    setCapturing(true)
+    // The canvas holds exactly the composite frame on screen right now.
+    canvas.toBlob(
+      (blob) => {
+        setCapturing(false)
+        if (blob) onCapture(blob)
+      },
+      'image/jpeg',
+      0.92,
+    )
+  }, [capturing, onCapture])
+
+  const canCapture = status.kind === 'ready' && faceFound && !capturing
+
+  return (
+    <section className="screen camera">
+      <header className="bar">
+        <button className="link" onClick={onBack}>
+          ← 작품 선택
+        </button>
+        <span className="bar-title">{artwork.title}</span>
+      </header>
+
+      <div className="stage">
+        <canvas ref={canvasRef} className="composite" aria-label="실시간 합성 화면" />
+        <video ref={videoRef} className="hidden-video" playsInline muted />
+        {status.kind === 'loading' && <div className="overlay">카메라와 얼굴 인식을 준비하는 중…</div>}
+        {status.kind === 'error' && (
+          <div className="overlay error" role="alert">
+            <p>{status.message}</p>
+            <button
+              className="primary"
+              onClick={() => {
+                setStatus({ kind: 'loading' })
+                setFaceFound(false)
+                setAttempt((n) => n + 1)
+              }}
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+      </div>
+
+      <p className="hint" aria-live="polite">
+        {status.kind === 'ready' &&
+          (faceFound
+            ? '표정을 지어 보세요. 마음에 들면 촬영!'
+            : '얼굴을 찾지 못했습니다. 얼굴 전체가 카메라 가운데 오도록 해 주세요.')}
+      </p>
+
+      <div className="mode-picker" role="radiogroup" aria-label="합성할 부위">
+        {COMPOSITE_MODES.map((m) => (
+          <button
+            key={m.value}
+            role="radio"
+            aria-checked={mode === m.value}
+            className={mode === m.value ? 'mode selected' : 'mode'}
+            onClick={() => onModeChange(m.value)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="actions">
+        <button className="primary shutter" onClick={capture} disabled={!canCapture}>
+          촬영
+        </button>
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,55 @@
+# 구현 기록 — 첫 흐름 (2026-12-13)
+
+계획: [mvp-plan.md](./mvp-plan.md)
+
+## 채택 버전
+
+| 항목 | 버전 |
+|---|---|
+| Node.js / npm | 24.21.0 / 11.19.0 (로컬) |
+| Vite / React / TypeScript | 8.4 / 19.3 / 7.0 (`create-vite` 9.4.0 `react-ts` 템플릿) |
+| @mediapipe/tasks-vision | 1.4.0 (고정, Apache-2.0) |
+| Face Landmarker 모델 | `face_landmarker/float16/1/face_landmarker.task` (Google 모델 저장소에서 다운로드, `public/models/`) |
+| Vitest | 5.1 |
+
+Wrangler·`wrangler.jsonc`·Workers Builds는 **아직 만들지 않음**. 계획의 원칙대로 배포 작업 시점에 공식 문서를 확인하고 작성한다.
+
+## 구조
+
+[architecture.md](./architecture.md) 참고.
+
+## 동작 결정
+
+- 합성 부위는 카메라 화면에서 눈 / 입 / 눈+입 중 선택(기본 눈+입). 선택하지 않은 칸은 원래 그림 그대로. 모드 변경 시 카메라를 다시 켜지 않음.
+- 눈 영역 1개(양쪽 눈), 입 영역 1개. 카메라 크롭은 목적지 사각형 비율에 맞추고 좌우 반전(거울)으로 그림.
+- 촬영은 화면 캔버스를 그대로 `toBlob(JPEG 0.92)` → 결과 화면 표시와 저장에 같은 Blob 사용. 저장 파일 크기 = 작품 이미지 크기.
+- 얼굴 미탐지 시 촬영 버튼 비활성화 + 위치 안내 문구.
+- 결과 화면에서는 카메라를 끔. ‘다시 촬영’ 시 다시 켬.
+- 머리 기울기(회전) 보정은 하지 않음.
+
+## 외부 전송 차단 — MediaPipe 사용 로그
+
+`@mediapipe/tasks-vision` 1.4.0은 태스크 생성 시 사용 통계 로거를 만들어 `https://odml.pa.googleapis.com/v1/log`로 60초마다 POST한다(번들 코드 확인: 태스크 종류·실행 모드·지연 시간 등 성능 지표. 영상·좌표 필드는 보이지 않으나 외부 전송임). 끄는 공개 옵션이 없어 `index.html`에 CSP `connect-src 'self' blob: data:`를 넣어 차단했다. Chrome 콘솔에 CSP 위반 오류 2줄(`Connecting to 'https://odml.pa.googleapis.com/v1/log' violates ... connect-src`, `Fetch API cannot load ...`)이 남는 것은 의도된 결과다. 로거는 첫 실패 후 타이머를 멈추므로 반복되지 않는다. `connect-src`를 넓혀서 오류를 없애지 말 것. 같은 설명을 `index.html` 주석에도 적었다. 배포 시 CSP를 HTTP 헤더로 옮길지 검토한다.
+
+## 작품 1점 — 반 고흐 「밀짚모자를 쓴 자화상」
+
+- Met Collection API `objects/436532`: `isPublicDomain: true`, `primaryImage` = `https://images.metmuseum.org/CRDImages/ep/original/DT1502_cropped2.jpg` (2026-12-13 확인).
+- 원본 2829×3520 → 높이 1600px JPEG(q85, 1286×1600, 약 1.3 MB).
+- 사각형(px): 눈 `350,580 420×120`, 입 `462,865 200×100`. 크롭 이미지로 눈으로 확인해 정함.
+
+## 검증 (2026-12-13, 로컬)
+
+| 항목 | 결과 | 방법 |
+|---|---|---|
+| 단위 테스트 | 11/11 통과 | `npm test` |
+| 빌드·린트 | 통과 (린트 경고 1: ResultScreen의 effect 내 setState, 의도) | `npm run build`, `npm run lint` |
+| 전체 흐름 | 통과: 얼굴 탐지 → 실시간 합성 → 촬영 → 결과 → 저장(1286×1600 JPEG 다운로드) → 다시 촬영 | 헤드리스 Chrome + 가짜 카메라(퍼블릭 도메인 인물 사진 영상) |
+| 얼굴 미탐지 안내 | 통과: 버튼 비활성 + 안내 문구 | 같은 방법(반 고흐 그림 자체를 카메라 입력으로 넣으면 얼굴로 인식하지 못함) |
+| 카메라 권한 거부 | 통과: 안내 + ‘다시 시도’ | 권한 미허용 헤드리스 Chrome |
+| 외부 요청 | CSP 적용 후 localhost 외 요청 없음. CSP 오류는 75초 대기 후에도 2줄 그대로(반복 없음) | Playwright 요청·콘솔 로그 |
+| 합성 부위 선택 | 통과: 눈만 / 입만 / 눈+입 표시 전환, 다시 촬영 후에도 선택 유지 | 같은 방법 |
+| 실제 기기·실제 얼굴 | **미확인** | 사용자가 Chrome에서 직접 확인 필요 |
+| 모델 로딩 실패 화면 | **미확인** (코드상 오류 안내 + 다시 시도) | |
+| HTTPS 배포 환경 | **미확인** (배포 전) | |
+
+정적 자산 크기: WASM 파일 2개 각 약 14 MB(`vision_wasm_internal.wasm`, `vision_wasm_module_internal.wasm`), 모델 약 3.8 MB. 배포 시 Workers Static Assets 파일당 용량 제한을 공식 문서로 확인한다.
