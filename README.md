@@ -5,6 +5,7 @@
 - 계획: [docs/mvp-plan.md](docs/mvp-plan.md)
 - 코드 구조: [docs/architecture.md](docs/architecture.md)
 - 구현 기록·검증 결과: [docs/implementation-notes.md](docs/implementation-notes.md)
+- 남은 작업: [docs/todo.md](docs/todo.md)
 
 ## 실행
 
