@@ -3,12 +3,14 @@ import type { Artwork } from './artworks'
 import { activeSlots, COMPOSITE_MODES, type CompositeMode } from './compositeMode'
 import { drawComposite, type SlotSource } from './compositor'
 import { EYE_INDICES, MOUTH_INDICES, loadFaceLandmarker } from './faceLandmarker'
+import { useI18n } from './i18n/context'
+import type { Messages } from './i18n/messages'
 import { fitToAspect, landmarkBounds, smoothRect, type Rect } from './geometry'
 
 type Status =
   | { kind: 'loading' }
   | { kind: 'ready' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; error: ErrorKey }
 
 const PADDING = { eyes: 0.35, mouth: 0.4 }
 const SMOOTHING = 0.45
@@ -21,21 +23,23 @@ interface Props {
   onBack: () => void
 }
 
-function describeError(err: unknown): string {
+type ErrorKey = Extract<keyof Messages, `error${string}`>
+
+/** Message key, not text, so the error re-renders in the new language after a switch. */
+function describeError(err: unknown): ErrorKey {
   if (err instanceof DOMException) {
-    if (err.name === 'NotAllowedError') {
-      return '카메라 권한이 거부되었습니다. 주소창 왼쪽의 사이트 설정에서 카메라를 허용한 뒤 다시 시도해 주세요.'
-    }
-    if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
-      return '사용할 수 있는 카메라를 찾지 못했습니다.'
-    }
-    if (err.name === 'NotReadableError') {
-      return '다른 앱이 카메라를 사용 중입니다. 해당 앱을 닫고 다시 시도해 주세요.'
-    }
+    if (err.name === 'NotAllowedError') return 'errorPermissionDenied'
+    if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') return 'errorNoCamera'
+    if (err.name === 'NotReadableError') return 'errorCameraBusy'
   }
-  if (!window.isSecureContext) return '카메라는 HTTPS 또는 localhost에서만 사용할 수 있습니다.'
-  return '얼굴 인식 모델이나 카메라를 준비하지 못했습니다. 다시 시도해 주세요.'
+  if (!window.isSecureContext) return 'errorInsecure'
+  return 'errorGeneric'
 }
+
+const MODE_LABEL = { eyes: 'modeEyes', mouth: 'modeMouth', both: 'modeBoth' } as const satisfies Record<
+  CompositeMode,
+  keyof Messages
+>
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -48,6 +52,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { t, locale } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [faceFound, setFaceFound] = useState(false)
@@ -141,7 +146,7 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
     start().catch((err) => {
       console.error(err)
       stream?.getTracks().forEach((t) => t.stop())
-      if (!cancelled) setStatus({ kind: 'error', message: describeError(err) })
+      if (!cancelled) setStatus({ kind: 'error', error: describeError(err) })
     })
 
     return () => {
@@ -173,18 +178,18 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
     <section className="screen camera">
       <header className="bar">
         <button className="link" onClick={onBack}>
-          ← 작품 선택
+          {t.backToSelect}
         </button>
-        <span className="bar-title">{artwork.title}</span>
+        <span className="bar-title">{artwork.title[locale]}</span>
       </header>
 
       <div className="stage">
-        <canvas ref={canvasRef} className="composite" aria-label="실시간 합성 화면" />
+        <canvas ref={canvasRef} className="composite" aria-label={t.liveCanvasLabel} />
         <video ref={videoRef} className="hidden-video" playsInline muted />
-        {status.kind === 'loading' && <div className="overlay">카메라와 얼굴 인식을 준비하는 중…</div>}
+        {status.kind === 'loading' && <div className="overlay">{t.loading}</div>}
         {status.kind === 'error' && (
           <div className="overlay error" role="alert">
-            <p>{status.message}</p>
+            <p>{t[status.error]}</p>
             <button
               className="primary"
               onClick={() => {
@@ -193,7 +198,7 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
                 setAttempt((n) => n + 1)
               }}
             >
-              다시 시도
+              {t.retry}
             </button>
           </div>
         )}
@@ -202,27 +207,27 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
       <p className="hint" aria-live="polite">
         {status.kind === 'ready' &&
           (faceFound
-            ? '표정을 지어 보세요. 마음에 들면 촬영!'
-            : '얼굴을 찾지 못했습니다. 얼굴 전체가 카메라 가운데 오도록 해 주세요.')}
+            ? t.hintFaceFound
+            : t.hintNoFace)}
       </p>
 
-      <div className="mode-picker" role="radiogroup" aria-label="합성할 부위">
+      <div className="mode-picker" role="radiogroup" aria-label={t.modeGroupLabel}>
         {COMPOSITE_MODES.map((m) => (
           <button
-            key={m.value}
+            key={m}
             role="radio"
-            aria-checked={mode === m.value}
-            className={mode === m.value ? 'mode selected' : 'mode'}
-            onClick={() => onModeChange(m.value)}
+            aria-checked={mode === m}
+            className={mode === m ? 'mode selected' : 'mode'}
+            onClick={() => onModeChange(m)}
           >
-            {m.label}
+            {t[MODE_LABEL[m]]}
           </button>
         ))}
       </div>
 
       <div className="actions">
         <button className="primary shutter" onClick={capture} disabled={!canCapture}>
-          촬영
+          {t.shutter}
         </button>
       </div>
     </section>

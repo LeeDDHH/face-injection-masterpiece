@@ -1,4 +1,5 @@
 import type { Rect } from './geometry'
+import type { Localized } from './i18n/messages'
 
 /** Rights record kept for every artwork shipped as a static file. */
 export interface ArtworkRights {
@@ -16,10 +17,10 @@ export interface ArtworkRights {
 
 export interface Artwork {
   id: string
-  title: string
+  title: Localized
   artist: string
   date: string
-  museum: string
+  museum: Localized
   /** Same-origin path under public/. */
   image: string
   /** Natural size of the local image; slot rects are in these pixels. */
@@ -35,10 +36,10 @@ export interface Artwork {
 export const artworks: Artwork[] = [
   {
     id: 'van-gogh-straw-hat',
-    title: '밀짚모자를 쓴 자화상',
+    title: { ko: '밀짚모자를 쓴 자화상', ja: '麦わら帽子の自画像' },
     artist: 'Vincent van Gogh',
     date: '1887',
-    museum: 'The Metropolitan Museum of Art',
+    museum: { ko: '메트로폴리탄 미술관', ja: 'メトロポリタン美術館' },
     image: '/artworks/van-gogh-straw-hat.jpg',
     width: 1286,
     height: 1600,

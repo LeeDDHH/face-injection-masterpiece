@@ -2,11 +2,8 @@
 export type CompositeMode = 'eyes' | 'mouth' | 'both'
 export type SlotName = 'eyes' | 'mouth'
 
-export const COMPOSITE_MODES: { value: CompositeMode; label: string }[] = [
-  { value: 'eyes', label: '눈' },
-  { value: 'mouth', label: '입' },
-  { value: 'both', label: '눈+입' },
-]
+/** Display order; labels come from i18n (modeEyes / modeMouth / modeBoth). */
+export const COMPOSITE_MODES: CompositeMode[] = ['eyes', 'mouth', 'both']
 
 export const DEFAULT_MODE: CompositeMode = 'both'
 
