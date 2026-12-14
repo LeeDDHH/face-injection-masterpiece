@@ -13,5 +13,14 @@
     // The app has no client-side routes (screen state lives in React state),
     // so unknown paths return 404 instead of falling back to index.html.
     "not_found_handling": "none"
+  },
+  // Matches the Workers Logs setting in the Cloudflare dashboard.
+  // Without it here, each Workers Builds deploy would reset the dashboard setting.
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
   }
 }
