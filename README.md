@@ -57,3 +57,7 @@ npm run build    # dist/
 
 1. 공식 제공처에서 권리 표시(OA·CC0·Public Domain)를 확인하고 이미지를 내려받아 `public/artworks/`에 둔다.
 2. `src/artworks.ts`에 작품명·소장처(한국어·일본어), 이미지 크기, 눈·입 사각형(px), 권리 기록(URL·확인 날짜)을 추가한다.
+
+## 라이선스
+
+코드는 [MIT](LICENSE). 작품 이미지·MediaPipe 모델 등 포함된 다른 저작물은 각자의 라이선스를 따른다.
