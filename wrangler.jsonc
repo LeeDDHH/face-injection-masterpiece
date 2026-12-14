@@ -1,0 +1,17 @@
+// Cloudflare Workers (Static Assets only, no Worker script).
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+//       https://developers.cloudflare.com/workers/static-assets/
+// Workers Builds requires `name` to match the Worker name in the Cloudflare dashboard.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "face-injection-masterpiece",
+  // Set to the date this project was first configured for Workers (docs: use the current date).
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    // Output of `npm run build` (tsc -b && vite build).
+    "directory": "./dist",
+    // The app has no client-side routes (screen state lives in React state),
+    // so unknown paths return 404 instead of falling back to index.html.
+    "not_found_handling": "none"
+  }
+}

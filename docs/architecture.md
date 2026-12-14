@@ -30,7 +30,7 @@
 | `src/geometry.ts` | 얼굴 좌표 → 잘라낼 사각형 계산: 여백 추가, 목적지 칸 비율에 맞춤, 프레임 간 떨림 줄이기. 순수 함수라 단위 테스트 대상. |
 | `src/faceLandmarker.ts` | MediaPipe Face Landmarker 생성(`numFaces: 1`, VIDEO 모드, GPU 실패 시 CPU). 눈·입 랜드마크 번호 목록. |
 | `src/artworks.ts` | 작품 목록: 작품명·소장처(언어별), 이미지 경로·크기, 눈·입 칸 위치(px), 권리 기록(출처 URL·확인 날짜). |
-| `scripts/copy-mediapipe-wasm.mjs` | `npm run dev`/`build` 전에 MediaPipe WASM을 `node_modules`에서 `public/mediapipe/wasm`으로 복사. 복사본은 git 제외. |
+| `scripts/copy-mediapipe-wasm.mjs` | `npm run dev`/`build` 전에 MediaPipe WASM을 `node_modules`에서 `public/mediapipe/wasm`으로 복사(실제로 로드되는 `vision_wasm_internal.{js,wasm}`만). 복사본은 git 제외. |
 | `index.html` | CSP `connect-src 'self'`로 외부 연결 차단(아래 참고). |
 
 ## 정적 파일 (모두 앱과 같은 출처에서 제공)
@@ -39,7 +39,7 @@
 |---|---|
 | `public/artworks/` | 작품 이미지. 같은 출처라 Canvas 결과를 저장할 수 있다(외부 이미지면 CORS로 저장이 막힘). |
 | `public/models/face_landmarker.task` | 얼굴 인식 모델(약 3.8 MB). |
-| `public/mediapipe/wasm/` | MediaPipe 실행용 WASM(빌드 때 복사, 파일 2개 각 약 14 MB). |
+| `public/mediapipe/wasm/` | MediaPipe 실행용 WASM(빌드 때 복사, `.wasm` 약 14 MB). |
 
 ## 다국어 (한국어·일본어)
 

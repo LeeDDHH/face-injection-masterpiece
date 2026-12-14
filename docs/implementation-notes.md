@@ -11,8 +11,7 @@
 | @mediapipe/tasks-vision | 1.4.0 (고정, Apache-2.0) |
 | Face Landmarker 모델 | `face_landmarker/float16/1/face_landmarker.task` (Google 모델 저장소에서 다운로드, `public/models/`) |
 | Vitest | 5.1 |
-
-Wrangler·`wrangler.jsonc`·Workers Builds는 **아직 만들지 않음**. 계획의 원칙대로 배포 작업 시점에 공식 문서를 확인하고 작성한다.
+| Wrangler | 4.173.1 (개발 의존성, 정확한 버전 고정) — 2026-12-14 추가, 아래 ‘Cloudflare 배포 설정’ 참고 |
 
 ## 구조
 
@@ -55,6 +54,25 @@ Wrangler·`wrangler.jsonc`·Workers Builds는 **아직 만들지 않음**. 계�
 
 사각형은 격자를 겹친 확대 이미지로 눈으로 확인해 정했다. 실제 얼굴로 합성해 보지 않았으므로 실기기 확인 후 조정이 필요할 수 있다.
 
+## Cloudflare 배포 설정 (2026-12-14)
+
+공식 문서 확인(2026-12-14):
+
+- [Wrangler Configuration](https://developers.cloudflare.com/workers/wrangler/configuration/): 새 프로젝트는 `wrangler.jsonc` 권장. 정적 자산만 있는 Worker는 `main` 생략 가능. `not_found_handling` 기본값 `none`.
+- [Compatibility dates](https://developers.cloudflare.com/workers/configuration/compatibility-dates/): 시작 시점의 날짜를 쓴다 → `2026-12-14`.
+- [Install/Update](https://developers.cloudflare.com/workers/wrangler/install-and-update/): 전역이 아닌 개발 의존성으로 설치.
+- [Limits](https://developers.cloudflare.com/workers/platform/limits/): 정적 자산 파일당 25 MiB, 버전당 파일 20,000개(Free).
+- [Static Assets headers](https://developers.cloudflare.com/workers/static-assets/headers/): 자산 디렉터리의 `_headers`로 응답 헤더 지정.
+- [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/): 배포 명령 기본값 `npx wrangler deploy`. 대시보드의 Worker 이름이 `wrangler.jsonc`의 `name`과 같아야 빌드 성공.
+
+결정:
+
+- `wrangler.jsonc`: `name: face-injection-masterpiece`, `assets.directory: ./dist`, `not_found_handling: none`(클라이언트 라우트가 없으므로 SPA 대체 불필요).
+- WASM: tasks-vision 1.4.0은 `forVisionTasks(basePath)`(기본 `useModule=false`)에서 `vision_wasm_internal.{js,wasm}`만 읽는다. `scripts/copy-mediapipe-wasm.mjs`가 이 두 파일만 복사하도록 변경해 약 14 MB 절약. 가장 큰 파일은 14.07 MiB로 25 MiB 제한 이내.
+- Content-Type: `.wasm` → `application/wasm`, `.js` → `text/javascript` 확인. `.task`는 Content-Type이 붙지 않아 `_headers`에서 `application/octet-stream` 지정.
+- CSP: `public/_headers`에서 HTTP 헤더로 보냄(`connect-src 'self' blob: data:` 유지 + `frame-ancestors 'none'` 등). `vite dev`/`vite preview`는 `_headers`를 적용하지 않으므로 `index.html`의 meta CSP도 유지. 둘을 같게 유지한다.
+- 확인: `wrangler deploy --dry-run`(로그인 없이), 로컬 `wrangler dev` + `curl -I`로 헤더 확인. 실제 배포는 아직 안 함.
+
 ## 검증 (2026-12-13, 로컬)
 
 | 항목 | 결과 | 방법 |
@@ -71,4 +89,6 @@ Wrangler·`wrangler.jsonc`·Workers Builds는 **아직 만들지 않음**. 계�
 | 모델 로딩 실패 화면 | **미확인** (코드상 오류 안내 + 다시 시도) | |
 | HTTPS 배포 환경 | **미확인** (배포 전) | |
 
-정적 자산 크기: WASM 파일 2개 각 약 14 MB(`vision_wasm_internal.wasm`, `vision_wasm_module_internal.wasm`), 모델 약 3.8 MB. 배포 시 Workers Static Assets 파일당 용량 제한을 공식 문서로 확인한다.
+정적 자산 크기: WASM 파일 2개 각 약 14 MB(`vision_wasm_internal.wasm`, `vision_wasm_module_internal.wasm`), 모델 약 3.8 MB. 2026-12-14부터 `vision_wasm_internal.*`만 배포(위 ‘Cloudflare 배포 설정’).
+
+2026-12-14 추가분(좌우 반전, 작품 8점, Cloudflare 설정)은 `npm test`(17/17)·`npm run build`·린트만 통과 확인. 브라우저 실행·실제 합성은 **미확인**.

@@ -31,13 +31,20 @@
 
 계획서 원칙: Wrangler 설정과 배포 설정은 **작업 시점의 Cloudflare 공식 문서를 다시 확인한 뒤** 작성한다. 아래 메모는 참고일 뿐 확정 설정이 아니다.
 
-- [ ] 공식 문서(Wrangler Configuration, Install/Update, Compatibility dates, Workers Static Assets, Workers Builds Configuration)를 확인하고 참조일·버전을 `implementation-notes.md`에 기록한다.
-- [ ] Wrangler를 개발 의존성으로 설치하고 버전을 잠금 파일에 남긴다.
-- [ ] 설정 파일(작성 시점 권고 형식, 2026-12-13 기준 `wrangler.jsonc`)을 만들고 정적 자산 경로를 Vite 빌드 결과 `dist`와 맞춘다. `compatibility_date`는 시작 시점 권고로 정한다.
-- [ ] **WASM 용량 확인:** `vision_wasm_internal.wasm`, `vision_wasm_module_internal.wasm`이 각각 약 14 MB다. Workers Static Assets의 파일당 용량 제한을 확인한다. 둘 중 실제로 로드되는 파일만 배포할 수 있는지도 확인한다.
-- [ ] `.wasm`·`.task` 파일의 응답 형식(Content-Type)을 확인한다.
-- [ ] CSP를 `index.html`의 meta 대신 HTTP 헤더로 옮길지 검토한다(옮겨도 `connect-src 'self'` 유지).
-- [ ] Workers Builds에 저장소를 연결하고 빌드 명령(`npm run build`, `prebuild`가 WASM 복사)을 설정한다. Wrangler 파일만으로 Git 자동 배포가 연결됐다고 보지 않는다.
+2026-12-14에 설정까지 완료(기록: `implementation-notes.md`의 ‘Cloudflare 배포 설정’). 남은 것은 대시보드 작업과 배포 후 확인.
+
+- [x] 공식 문서를 확인하고 참조일·버전을 `implementation-notes.md`에 기록한다.
+- [x] Wrangler 4.173.1을 개발 의존성으로 설치(정확한 버전 고정).
+- [x] `wrangler.jsonc` 작성(`assets.directory: ./dist`, `compatibility_date: 2026-12-14`).
+- [x] WASM 용량 확인: 파일당 제한 25 MiB, 실제로 로드되는 `vision_wasm_internal.*`만 복사(14.07 MiB).
+- [x] Content-Type 확인: `.task`만 `public/_headers`에서 지정.
+- [x] CSP를 `public/_headers`의 HTTP 헤더로도 보냄. meta CSP는 개발 서버용으로 유지.
+- [ ] 이 변경을 `main`에 병합한다(Workers Builds는 `main`의 설정 파일을 사용).
+- [ ] Cloudflare 대시보드 → Workers & Pages → Create application → GitHub에서 이 저장소를 연결한다. 기존 Worker라면 Settings → Builds → Connect.
+- [ ] Worker 이름을 `face-injection-masterpiece`로 정확히 맞춘다(`wrangler.jsonc`의 `name`과 다르면 빌드 실패).
+- [ ] 프로덕션 브랜치 `main`, 빌드 명령 `npm run build`(`prebuild`가 WASM 복사), 배포 명령은 기본값 `npx wrangler deploy`, 루트 디렉터리는 비움.
+- [ ] 다른 브랜치의 미리보기 배포를 쓸지 정한다(기본 `npx wrangler preview`).
+- [ ] 배포 후 응답 헤더에 CSP가 있는지 확인한다.
 - [ ] 배포된 HTTPS URL을 Chrome에서 열어 1번 항목을 다시 확인한다.
 - [ ] 프로덕션 브랜치 변경이 공개 버전에 반영되는지 확인한다.
 
