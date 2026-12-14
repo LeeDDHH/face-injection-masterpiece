@@ -1,47 +1,21 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { artworks } from '../src/artworks.ts'
+import {
+  canvasData,
+  liveTracks,
+  openArtwork,
+  shutter,
+  trackCamera,
+  waitForFace,
+} from './helpers.ts'
 
 // Fake camera: e2e/fixtures/face.mjpeg (face crop of Rembrandt's 1660 self-portrait, public domain).
-// It is a still image, so these tests cannot check expression tracking or jitter. See e2e/README.md.
+// A still image: everything here is about app behavior. Tracking and jitter tests are in motion.e2e.ts and jitter.e2e.ts.
 
-declare global {
-  interface Window {
-    __tracks: MediaStreamTrack[]
-  }
-}
-
-// Record every camera track so tests can check the camera is released.
-test.beforeEach(async ({ context }) => {
-  await context.addInitScript(() => {
-    window.__tracks = []
-    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
-    navigator.mediaDevices.getUserMedia = async (constraints) => {
-      const stream = await original(constraints)
-      window.__tracks.push(...stream.getTracks())
-      return stream
-    }
-  })
+test.beforeEach(async ({ page }) => {
+  await trackCamera(page)
 })
-
-const liveTracks = (page: Page) =>
-  page.evaluate(() => window.__tracks.filter((t) => t.readyState === 'live').length)
-
-const canvasData = (page: Page) =>
-  page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas.composite')!.toDataURL('image/png'))
-
-const shutter = (page: Page) => page.locator('button.shutter')
-
-/** Open the select screen and start the camera on the artwork at `index`. */
-async function openArtwork(page: Page, index = 0) {
-  await page.goto('/')
-  await page.locator('button.card').nth(index).click()
-}
-
-/** The shutter is enabled only while a face is detected. */
-async function waitForFace(page: Page) {
-  await expect(shutter(page)).toBeEnabled({ timeout: 30_000 })
-}
 
 test('작품 목록에 모든 작품이 나온다', async ({ page }) => {
   await page.goto('/')
