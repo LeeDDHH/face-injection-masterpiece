@@ -78,6 +78,24 @@ test('좌우 반전 → 촬영 → 저장 → 다시 촬영', async ({ page }) =
   await expect(flip).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('촬영 후 사진을 만드는 동안 진행 중임을 보여 준다', async ({ page }) => {
+  // JPEG encoding is slow on phones. Make it slow here too so the waiting state is observable.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
+      original.call(this, (blob) => setTimeout(() => callback(blob), 1_500), ...rest)
+    }
+  })
+  await openArtwork(page)
+  await waitForFace(page)
+  await shutter(page).click()
+
+  const status = page.getByRole('status')
+  await expect(status).toHaveText('사진을 만드는 중…')
+  await expect(shutter(page)).toBeDisabled()
+  await expect(page.locator('section.result img.composite')).toBeVisible()
+})
+
 test('작품 선택으로 돌아가면 카메라를 끈다', async ({ page }) => {
   await openArtwork(page)
   await waitForFace(page)

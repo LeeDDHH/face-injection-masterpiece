@@ -126,6 +126,33 @@
   border-radius: 4px;
 }
 
+.overlay.capturing {
+  /* Lighter so the frozen captured frame stays visible underneath. */
+  background: rgba(20, 18, 16, 0.4);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
 .overlay p {
   margin: 0;
   max-width: 28em;

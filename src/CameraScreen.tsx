@@ -61,6 +61,9 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
   const [faceFound, setFaceFound] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [capturing, setCapturing] = useState(false)
+  // While the photo is encoded the preview holds the captured frame, so what the user sees is
+  // what they get, and the encoder does not compete with face detection for the main thread.
+  const capturingRef = useRef(false)
   // The frame loop reads the mode from a ref so switching modes does not restart the camera.
   const modeRef = useRef(mode)
   useEffect(() => {
@@ -115,6 +118,10 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
 
       const loop = () => {
         if (cancelled) return
+        if (capturingRef.current) {
+          frame = requestAnimationFrame(loop)
+          return
+        }
         if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
           lastVideoTime = video.currentTime
           const result = landmarker.detectForVideo(video, performance.now())
@@ -169,9 +176,11 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
     const canvas = canvasRef.current
     if (!canvas || capturing) return
     setCapturing(true)
+    capturingRef.current = true
     // The canvas holds exactly the composite frame on screen right now.
     canvas.toBlob(
       (blob) => {
+        capturingRef.current = false
         setCapturing(false)
         if (blob) onCapture(blob)
       },
@@ -194,7 +203,18 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
       <div className="stage">
         <canvas ref={canvasRef} className="composite" aria-label={t.liveCanvasLabel} />
         <video ref={videoRef} className="hidden-video" playsInline muted />
-        {status.kind === 'loading' && <div className="overlay">{t.loading}</div>}
+        {status.kind === 'loading' && (
+          <div className="overlay" role="status">
+            <span className="spinner" aria-hidden="true" />
+            {t.loading}
+          </div>
+        )}
+        {capturing && (
+          <div className="overlay capturing" role="status">
+            <span className="spinner" aria-hidden="true" />
+            {t.capturing}
+          </div>
+        )}
         {status.kind === 'error' && (
           <div className="overlay error" role="alert">
             <p>{t[status.error]}</p>
@@ -242,7 +262,7 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
       </button>
 
       <div className="actions">
-        <button className="primary shutter" onClick={capture} disabled={!canCapture}>
+        <button className="primary shutter" onClick={capture} disabled={!canCapture} aria-busy={capturing}>
           {t.shutter}
         </button>
       </div>
