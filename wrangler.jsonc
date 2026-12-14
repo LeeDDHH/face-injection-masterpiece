@@ -14,6 +14,10 @@
     // so unknown paths return 404 instead of falling back to index.html.
     "not_found_handling": "none"
   },
+  // Required by `npx wrangler preview`, the Workers Builds deploy command for non-production branches.
+  // Empty: previews reuse the top-level assets and compatibility settings.
+  // Docs: https://developers.cloudflare.com/workers/previews/configuration/
+  "previews": {},
   // Matches the Workers Logs setting in the Cloudflare dashboard.
   // Without it here, each Workers Builds deploy would reset the dashboard setting.
   "observability": {
