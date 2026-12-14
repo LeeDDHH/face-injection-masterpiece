@@ -91,6 +91,13 @@ test('좌우 반전 → 촬영 → 저장 → 다시 촬영', async ({ page }) =
   expect(download.suggestedFilename()).toMatch(new RegExp(`^myeonghwa-${artworks[0].id}-\\d{8}-\\d{6}\\.jpg$`))
   const bytes = readFileSync((await download.path())!)
   expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]) // JPEG
+  // The file decodes as an image at the artwork's size (what an image viewer would open).
+  const size = await page.evaluate(async (base64) => {
+    const blob = await (await fetch(`data:image/jpeg;base64,${base64}`)).blob()
+    const bitmap = await createImageBitmap(blob)
+    return [bitmap.width, bitmap.height]
+  }, bytes.toString('base64'))
+  expect(size).toEqual([artworks[0].width, artworks[0].height])
 
   await page.getByRole('button', { name: '다시 촬영' }).click()
   await waitForFace(page)
@@ -128,6 +135,26 @@ test.describe('카메라 권한 없음', () => {
   })
 })
 
+test('사이트 설정에서 카메라를 차단했다가 허용하면 다시 시도로 복구된다', async ({ page, context, baseURL }) => {
+  // Same as switching the camera to Block / Allow in Chrome's site settings.
+  const cdp = await context.newCDPSession(page)
+  // Without browserContextId the setting goes to the default context, not this test's context.
+  const { targetInfo } = await cdp.send('Target.getTargetInfo')
+  const setCamera = (setting: 'denied' | 'granted') =>
+    cdp.send('Browser.setPermission', {
+      browserContextId: targetInfo.browserContextId,
+      origin: new URL(baseURL!).origin,
+      permission: { name: 'camera' },
+      setting,
+    })
+  await setCamera('denied')
+  await openArtwork(page)
+  await expect(page.getByRole('alert')).toContainText('카메라 권한이 거부되었습니다')
+  await setCamera('granted')
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await waitForFace(page)
+})
+
 test('얼굴 인식 모델을 못 받으면 안내하고, 다시 시도하면 동작한다', async ({ page }) => {
   await page.route('**/face_landmarker.task', (route) => route.abort())
   await openArtwork(page)
@@ -150,4 +177,28 @@ test('앱 출처 밖으로 요청하지 않는다', async ({ page, baseURL }) =>
   await shutter(page).click()
   await expect(page.locator('section.result img.composite')).toBeVisible()
   expect(external).toEqual([])
+})
+
+test('MediaPipe 사용 로그는 CSP로 한 번만 막히고 반복되지 않는다', async ({ page, context }) => {
+  // The logger POSTs every 60 s after the task is created and stops after the first failure (index.html).
+  test.setTimeout(240_000)
+  await context.addInitScript(() => {
+    const w = window as Window & { __violations?: string[] }
+    w.__violations = []
+    document.addEventListener('securitypolicyviolation', (e) => w.__violations!.push(`${e.effectiveDirective} ${e.blockedURI}`))
+  })
+  const violations = () => page.evaluate(() => (window as Window & { __violations?: string[] }).__violations ?? [])
+
+  await openArtwork(page)
+  await waitForFace(page)
+  await expect.poll(async () => (await violations()).length, { timeout: 100_000, intervals: [5_000] }).toBeGreaterThan(0)
+  await page.waitForTimeout(2_000)
+  // One blocked request reports once per policy: 1 with the <meta> CSP only (vite preview),
+  // 2 when the deployed site also sends the CSP header (public/_headers).
+  const first = await violations()
+  expect(first.length).toBeLessThanOrEqual(2)
+  for (const v of first) expect(v).toBe('connect-src https://odml.pa.googleapis.com/v1/log')
+  // Another full logger interval: no new attempt.
+  await page.waitForTimeout(70_000)
+  expect(await violations()).toHaveLength(first.length)
 })
