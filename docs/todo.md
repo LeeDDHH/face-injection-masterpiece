@@ -22,7 +22,7 @@
 
 ## 2. 원격 저장소
 
-- [ ] Git 원격 저장소(예: GitHub)를 만들고 연결한다. 현재 원격 없음, 커밋은 로컬에만 있음.
+- [x] Git 원격 저장소를 연결한다. `origin` = GitHub `LeeDDHH/face-injection-masterpiece`, `main` push 완료.
 - [ ] 프로덕션 브랜치를 정한다(기본안: `main`).
 - [ ] `public/models/face_landmarker.task`(약 3.8 MB)와 작품 이미지를 저장소에 그대로 둘지 확인한다. WASM은 git 제외, 빌드 때 복사.
 
