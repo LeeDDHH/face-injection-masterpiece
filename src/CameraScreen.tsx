@@ -61,6 +61,7 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
   const [faceFound, setFaceFound] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [capturing, setCapturing] = useState(false)
+  const [captureFailed, setCaptureFailed] = useState(false)
   // While the photo is encoded the preview holds the captured frame, so what the user sees is
   // what they get, and the encoder does not compete with face detection for the main thread.
   const capturingRef = useRef(false)
@@ -176,17 +177,23 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
     const canvas = canvasRef.current
     if (!canvas || capturing) return
     setCapturing(true)
+    setCaptureFailed(false)
     capturingRef.current = true
-    // The canvas holds exactly the composite frame on screen right now.
-    canvas.toBlob(
-      (blob) => {
-        capturingRef.current = false
-        setCapturing(false)
-        if (blob) onCapture(blob)
-      },
-      'image/jpeg',
-      0.92,
-    )
+    const done = (blob: Blob | null) => {
+      capturingRef.current = false
+      setCapturing(false)
+      // null: the browser could not encode the image (e.g. out of memory). Tell the user and
+      // resume the live preview so they can try again.
+      if (blob) onCapture(blob)
+      else setCaptureFailed(true)
+    }
+    try {
+      // The canvas holds exactly the composite frame on screen right now.
+      canvas.toBlob(done, 'image/jpeg', 0.92)
+    } catch (err) {
+      console.error(err)
+      done(null)
+    }
   }, [capturing, onCapture])
 
   const canCapture = status.kind === 'ready' && faceFound && !capturing
@@ -232,12 +239,15 @@ export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedCh
         )}
       </div>
 
-      <p className="hint" aria-live="polite">
-        {status.kind === 'ready' &&
-          (faceFound
-            ? t.hintFaceFound
-            : t.hintNoFace)}
-      </p>
+      {captureFailed ? (
+        <p className="hint error" role="alert">
+          {t.captureFailed}
+        </p>
+      ) : (
+        <p className="hint" aria-live="polite">
+          {status.kind === 'ready' && (faceFound ? t.hintFaceFound : t.hintNoFace)}
+        </p>
+      )}
 
       <div className="mode-picker" role="radiogroup" aria-label={t.modeGroupLabel}>
         {COMPOSITE_MODES.map((m) => (

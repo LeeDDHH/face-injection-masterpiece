@@ -96,6 +96,29 @@ test('촬영 후 사진을 만드는 동안 진행 중임을 보여 준다', asy
   await expect(page.locator('section.result img.composite')).toBeVisible()
 })
 
+test('사진을 만들지 못하면 알려 주고 다시 촬영할 수 있다', async ({ page }) => {
+  // toBlob reports failure with null (e.g. out of memory on a phone). Fail once, then work.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.toBlob
+    let failed = false
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
+      if (failed) return original.call(this, callback, ...rest)
+      failed = true
+      setTimeout(() => callback(null), 300)
+    }
+  })
+  await openArtwork(page)
+  await waitForFace(page)
+  await shutter(page).click()
+
+  await expect(page.getByRole('alert')).toHaveText('사진을 만들지 못했습니다. 다시 촬영해 주세요.')
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(shutter(page)).toBeEnabled()
+
+  await shutter(page).click()
+  await expect(page.locator('section.result img.composite')).toBeVisible()
+})
+
 test('작품 선택으로 돌아가면 카메라를 끈다', async ({ page }) => {
   await openArtwork(page)
   await waitForFace(page)
