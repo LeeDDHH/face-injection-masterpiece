@@ -12,6 +12,9 @@
       "Fetch API cannot load ..."). They are harmless: after the first failure the logger stops
       its timer. Do not "fix" them by widening connect-src.
       See docs/implementation-notes.md (외부 전송 차단).
+      In production (Cloudflare Workers) public/_headers sends the same connect-src as an HTTP
+      header. This meta tag stays for `vite dev` / `vite preview`, which ignore _headers.
+      Keep both in sync.
     -->
     <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
     <link rel="icon" href="data:," />

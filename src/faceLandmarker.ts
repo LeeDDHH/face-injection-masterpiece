@@ -5,9 +5,12 @@ import { connectionIndices } from './geometry'
 const WASM_BASE = '/mediapipe/wasm'
 const MODEL_PATH = '/models/face_landmarker.task'
 
+// The eye slot includes the eyebrows: brows carry much of the expression.
 export const EYE_INDICES = connectionIndices([
   ...FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
   ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
+  ...FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
+  ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW,
 ])
 export const MOUTH_INDICES = connectionIndices(FaceLandmarker.FACE_LANDMARKS_LIPS)
 

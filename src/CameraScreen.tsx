@@ -12,13 +12,16 @@ type Status =
   | { kind: 'ready' }
   | { kind: 'error'; error: ErrorKey }
 
-const PADDING = { eyes: 0.35, mouth: 0.4 }
+const PADDING = { eyes: 0.25, mouth: 0.4 }
 const SMOOTHING = 0.45
 
 interface Props {
   artwork: Artwork
   mode: CompositeMode
   onModeChange: (mode: CompositeMode) => void
+  /** True flips the camera image the other way from the default selfie mirror. */
+  flipped: boolean
+  onFlippedChange: (flipped: boolean) => void
   onCapture: (blob: Blob) => void
   onBack: () => void
 }
@@ -50,7 +53,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }: Props) {
+export function CameraScreen({ artwork, mode, onModeChange, flipped, onFlippedChange, onCapture, onBack }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { t, locale } = useI18n()
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -63,6 +66,11 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
   useEffect(() => {
     modeRef.current = mode
   }, [mode])
+  // Same for the flip, so toggling it does not restart the camera.
+  const flippedRef = useRef(flipped)
+  useEffect(() => {
+    flippedRef.current = flipped
+  }, [flipped])
 
   useEffect(() => {
     let cancelled = false
@@ -137,7 +145,7 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
           dest: artwork.slots[name],
           source: crops[name],
         }))
-        drawComposite(ctx, painting, video, slots)
+        drawComposite(ctx, painting, video, slots, !flippedRef.current)
         frame = requestAnimationFrame(loop)
       }
       frame = requestAnimationFrame(loop)
@@ -224,6 +232,14 @@ export function CameraScreen({ artwork, mode, onModeChange, onCapture, onBack }:
           </button>
         ))}
       </div>
+
+      <button
+        className={flipped ? 'flip selected' : 'flip'}
+        aria-pressed={flipped}
+        onClick={() => onFlippedChange(!flipped)}
+      >
+        {t.flip}
+      </button>
 
       <div className="actions">
         <button className="primary shutter" onClick={capture} disabled={!canCapture}>

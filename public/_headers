@@ -1,0 +1,24 @@
+# HTTP response headers for Cloudflare Workers Static Assets.
+# Docs: https://developers.cloudflare.com/workers/static-assets/headers/
+# Vite copies this file to dist/_headers. Workers parses it and does not serve it.
+#
+# Content-Security-Policy:
+#   connect-src must stay 'self' (+ blob:/data:). It blocks the MediaPipe usage logger
+#   (https://odml.pa.googleapis.com/v1/log). See the comment in index.html. Do not widen it.
+#   The same connect-src is also in the <meta> CSP in index.html, which covers
+#   `vite dev` / `vite preview` where this file is not applied. Keep both in sync.
+#   frame-ancestors only works as an HTTP header, not in <meta>.
+/*
+  Content-Security-Policy: connect-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+# Wrangler sends no Content-Type for the .task extension. MediaPipe fetches it as bytes.
+/models/*.task
+  Content-Type: application/octet-stream
+
+# Vite build output under /assets/ has content hashes in the file names.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

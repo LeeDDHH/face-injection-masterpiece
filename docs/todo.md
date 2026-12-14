@@ -14,6 +14,7 @@
 - [ ] 눈·입이 그림의 빈칸에 자연스럽게 들어가는지 확인한다. 어색하면 `src/artworks.ts`의 사각형 위치와 `src/CameraScreen.tsx`의 `PADDING`·`SMOOTHING`을 조정한다.
 - [ ] 표정 변화(눈 감기, 입 크게 벌리기)를 따라가는지, 떨림이 거슬리지 않는지 확인한다.
 - [ ] 합성 부위 전환(눈 / 입 / 눈+입)과 언어 전환(한국어 / 日本語)을 확인한다.
+- [ ] ‘좌우 반전’ 토글로 눈·입 영상 방향이 바뀌는지, 촬영 결과에도 반영되는지 확인한다.
 - [ ] 저장한 사진 파일이 기기에서 열리는지 확인한다.
 - [ ] 카메라 권한 거부 → 안내 → 권한 허용 후 ‘다시 시도’.
 - [ ] 모델 로딩 실패 화면을 확인한다(예: DevTools에서 `face_landmarker.task` 요청 차단). 자동 검증 미실시.
@@ -22,7 +23,7 @@
 
 ## 2. 원격 저장소
 
-- [ ] Git 원격 저장소(예: GitHub)를 만들고 연결한다. 현재 원격 없음, 커밋은 로컬에만 있음.
+- [x] Git 원격 저장소를 연결한다. `origin` = GitHub `LeeDDHH/face-injection-masterpiece`, `main` push 완료.
 - [ ] 프로덕션 브랜치를 정한다(기본안: `main`).
 - [ ] `public/models/face_landmarker.task`(약 3.8 MB)와 작품 이미지를 저장소에 그대로 둘지 확인한다. WASM은 git 제외, 빌드 때 복사.
 
@@ -30,38 +31,31 @@
 
 계획서 원칙: Wrangler 설정과 배포 설정은 **작업 시점의 Cloudflare 공식 문서를 다시 확인한 뒤** 작성한다. 아래 메모는 참고일 뿐 확정 설정이 아니다.
 
-- [ ] 공식 문서(Wrangler Configuration, Install/Update, Compatibility dates, Workers Static Assets, Workers Builds Configuration)를 확인하고 참조일·버전을 `implementation-notes.md`에 기록한다.
-- [ ] Wrangler를 개발 의존성으로 설치하고 버전을 잠금 파일에 남긴다.
-- [ ] 설정 파일(작성 시점 권고 형식, 2026-12-13 기준 `wrangler.jsonc`)을 만들고 정적 자산 경로를 Vite 빌드 결과 `dist`와 맞춘다. `compatibility_date`는 시작 시점 권고로 정한다.
-- [ ] **WASM 용량 확인:** `vision_wasm_internal.wasm`, `vision_wasm_module_internal.wasm`이 각각 약 14 MB다. Workers Static Assets의 파일당 용량 제한을 확인한다. 둘 중 실제로 로드되는 파일만 배포할 수 있는지도 확인한다.
-- [ ] `.wasm`·`.task` 파일의 응답 형식(Content-Type)을 확인한다.
-- [ ] CSP를 `index.html`의 meta 대신 HTTP 헤더로 옮길지 검토한다(옮겨도 `connect-src 'self'` 유지).
-- [ ] Workers Builds에 저장소를 연결하고 빌드 명령(`npm run build`, `prebuild`가 WASM 복사)을 설정한다. Wrangler 파일만으로 Git 자동 배포가 연결됐다고 보지 않는다.
+2026-12-14에 설정까지 완료(기록: `implementation-notes.md`의 ‘Cloudflare 배포 설정’). 남은 것은 대시보드 작업과 배포 후 확인.
+
+- [x] 공식 문서를 확인하고 참조일·버전을 `implementation-notes.md`에 기록한다.
+- [x] Wrangler 4.173.1을 개발 의존성으로 설치(정확한 버전 고정).
+- [x] `wrangler.jsonc` 작성(`assets.directory: ./dist`, `compatibility_date: 2026-12-14`).
+- [x] WASM 용량 확인: 파일당 제한 25 MiB, 실제로 로드되는 `vision_wasm_internal.*`만 복사(14.07 MiB).
+- [x] Content-Type 확인: `.task`만 `public/_headers`에서 지정.
+- [x] CSP를 `public/_headers`의 HTTP 헤더로도 보냄. meta CSP는 개발 서버용으로 유지.
+- [ ] 이 변경을 `main`에 병합한다(Workers Builds는 `main`의 설정 파일을 사용).
+- [ ] Cloudflare 대시보드 → Workers & Pages → Create application → GitHub에서 이 저장소를 연결한다. 기존 Worker라면 Settings → Builds → Connect.
+- [ ] Worker 이름을 `face-injection-masterpiece`로 정확히 맞춘다(`wrangler.jsonc`의 `name`과 다르면 빌드 실패).
+- [ ] 프로덕션 브랜치 `main`, 빌드 명령 `npm run build`(`prebuild`가 WASM 복사), 배포 명령은 기본값 `npx wrangler deploy`, 루트 디렉터리는 비움.
+- [ ] 다른 브랜치의 미리보기 배포를 쓸지 정한다(기본 `npx wrangler preview`).
+- [ ] 배포 후 응답 헤더에 CSP가 있는지 확인한다.
 - [ ] 배포된 HTTPS URL을 Chrome에서 열어 1번 항목을 다시 확인한다.
 - [ ] 프로덕션 브랜치 변경이 공개 버전에 반영되는지 확인한다.
 
-## 4. 작품 추가 (후보 8점)
+## 4. 작품 추가
 
-공개할 작품 수는 아직 정하지 않았다. 후보 목록은 [mvp-plan.md](./mvp-plan.md)의 ‘작품 후보’.
+2026-12-14에 후보 8점을 모두 추가(권리 확인·이미지·사각형·`src/artworks.ts` 등록). 상세는 `implementation-notes.md`의 ‘작품 8점 추가’. 현재 9점.
 
-| 후보 | 제공처 |
-|---|---|
-| [Portrait of a Woman — 쓰키오카 셋사이 추정](https://www.metmuseum.org/art/collection/search/48907) | The Met |
-| [관료 초상 — 채용신](https://www.clevelandart.org/art/2020.259) | Cleveland |
-| [Self-Portrait — Rembrandt, 1660](https://www.metmuseum.org/art/collection/search/437397) | The Met |
-| [Princesse de Broglie — Ingres](https://www.metmuseum.org/art/collection/search/459106) | The Met |
-| [Marie Emilie Coignet de Courson with a Dog — Fragonard](https://www.metmuseum.org/art/collection/search/436323) | The Met |
-| [Kabuki Actor Ōtani Oniji III — Sharaku](https://www.metmuseum.org/art/collection/search/37358) | The Met |
-| [Woman Relaxing after Her Bath — Utamaro](https://www.metmuseum.org/art/collection/search/36623) | The Met |
-| [관료초상 — 조선, 작가 미기재](https://www.clevelandart.org/art/1999.45) | Cleveland |
-
-작품마다:
-
-- [ ] 공식 페이지에서 권리 표시를 다시 확인한다. The Met은 Collection API `objects/<id>`의 `isPublicDomain`·`primaryImage`, Cleveland는 Open Access(CC0) 표시를 확인한다.
-- [ ] 원본을 내려받아 높이 1600px 정도로 줄여 `public/artworks/`에 둔다.
-- [ ] 눈·입 사각형(px)을 정한다. 잘라낸 이미지로 눈 위치를 확인한다.
-- [ ] `src/artworks.ts`에 작품명·소장처(한국어·일본어), 크기, 사각형, 권리 기록(URL·다운로드 URL·확인 날짜)을 추가한다.
-- [ ] 실제 합성으로 확인한다. 얼굴이 옆을 보거나 작은 작품(우키요에·가부키 판화 등)은 사각형 비율이 맞는지 특히 본다.
+- [ ] 실제 합성으로 사각형을 확인·조정한다. 특히 측면 얼굴(샤라쿠·우타마로), 작은 얼굴(앵그르), 기운 얼굴(프라고나르).
+- [ ] 셋사이 「여인 초상」은 Met 이미지가 흑백이라 컬러 영상과 어울리는지 보고 유지 여부를 정한다.
+- [ ] 관료 초상 2점은 전신상에서 상반신만 잘라 썼다. 이 방식으로 괜찮은지 정한다.
+- [ ] 작품을 더 늘릴지 정한다.
 
 ## 알려진 한계 (지금은 그대로 둠)
 
