@@ -6,8 +6,6 @@ export interface SlotSource {
   source: Rect | null
 }
 
-const BORDER = 3
-
 /**
  * Draw the painting, then each slot: the camera crop when tracked (mirrored
  * like a selfie preview when `mirror` is true), otherwise an empty square so
@@ -39,8 +37,6 @@ export function drawComposite(
       ctx.fillStyle = '#2b2621'
       ctx.fillRect(dest.x, dest.y, dest.width, dest.height)
     }
-    ctx.lineWidth = BORDER
-    ctx.strokeStyle = '#1d1a17'
-    ctx.strokeRect(dest.x, dest.y, dest.width, dest.height)
+    // No border: an outline separates the camera image from the painting.
   }
 }
