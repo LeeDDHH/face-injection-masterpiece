@@ -12,7 +12,7 @@ type Status =
   | { kind: 'ready' }
   | { kind: 'error'; error: ErrorKey }
 
-const PADDING = { eyes: 0.35, mouth: 0.4 }
+const PADDING = { eyes: 0.25, mouth: 0.4 }
 const SMOOTHING = 0.45
 
 interface Props {

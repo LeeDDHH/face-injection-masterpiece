@@ -74,7 +74,7 @@ export const artworks: Artwork[] = [
     width: 1286,
     height: 1600,
     slots: {
-      eyes: { x: 350, y: 580, width: 420, height: 120 },
+      eyes: { x: 350, y: 540, width: 420, height: 160 },
       mouth: { x: 462, y: 865, width: 200, height: 100 },
     },
     rights: {
@@ -96,7 +96,7 @@ export const artworks: Artwork[] = [
     width: 1319,
     height: 1600,
     slots: {
-      eyes: { x: 520, y: 545, width: 240, height: 75 },
+      eyes: { x: 520, y: 520, width: 240, height: 95 },
       mouth: { x: 590, y: 705, width: 120, height: 55 },
     },
     rights: metRights(437397, 'ep/original/DP-16323-001.jpg', '3298x4000'),
@@ -111,7 +111,7 @@ export const artworks: Artwork[] = [
     width: 1207,
     height: 1600,
     slots: {
-      eyes: { x: 550, y: 340, width: 170, height: 50 },
+      eyes: { x: 550, y: 330, width: 170, height: 65 },
       mouth: { x: 605, y: 430, width: 80, height: 38 },
     },
     rights: metRights(459106, 'rl/original/DP-19264-001.jpg', '3019x4000'),
@@ -126,7 +126,7 @@ export const artworks: Artwork[] = [
     width: 1280,
     height: 1600,
     slots: {
-      eyes: { x: 520, y: 395, width: 240, height: 70 },
+      eyes: { x: 520, y: 380, width: 240, height: 85 },
       mouth: { x: 575, y: 525, width: 110, height: 55 },
     },
     rights: metRights(436323, 'ep/original/DP-1019-01.jpg', '3201x4000'),
@@ -141,7 +141,7 @@ export const artworks: Artwork[] = [
     width: 1239,
     height: 1600,
     slots: {
-      eyes: { x: 545, y: 445, width: 210, height: 60 },
+      eyes: { x: 505, y: 412, width: 250, height: 85 },
       mouth: { x: 625, y: 580, width: 85, height: 42 },
     },
     rights: metRights(48907, 'as/original/29_100_513_76289.jpg', '2000x2582, 흑백 사진'),
@@ -156,7 +156,7 @@ export const artworks: Artwork[] = [
     width: 1069,
     height: 1600,
     slots: {
-      eyes: { x: 720, y: 525, width: 200, height: 85 },
+      eyes: { x: 712, y: 468, width: 205, height: 145 },
       mouth: { x: 720, y: 765, width: 170, height: 60 },
     },
     rights: metRights(37358, 'as/original/DP130228.jpg', '2538x3799'),
@@ -171,7 +171,7 @@ export const artworks: Artwork[] = [
     width: 1044,
     height: 1600,
     slots: {
-      eyes: { x: 340, y: 590, width: 175, height: 80 },
+      eyes: { x: 340, y: 528, width: 200, height: 137 },
       mouth: { x: 315, y: 808, width: 75, height: 48 },
     },
     rights: metRights(36623, 'as/original/DP135573.jpg', '1290x1977'),
@@ -186,7 +186,7 @@ export const artworks: Artwork[] = [
     width: 1807,
     height: 1600,
     slots: {
-      eyes: { x: 720, y: 490, width: 280, height: 80 },
+      eyes: { x: 720, y: 468, width: 280, height: 102 },
       mouth: { x: 810, y: 640, width: 120, height: 60 },
     },
     rights: clevelandRights('2020.259', '1920x3400 전신상 중 상단 1920x1700을 잘라 높이 1600px로 축소'),
@@ -201,7 +201,7 @@ export const artworks: Artwork[] = [
     width: 1667,
     height: 1600,
     slots: {
-      eyes: { x: 600, y: 480, width: 240, height: 70 },
+      eyes: { x: 600, y: 445, width: 240, height: 105 },
       mouth: { x: 680, y: 680, width: 110, height: 55 },
     },
     rights: clevelandRights('1999.45', '1771x3400 전신상 중 상단 1771x1700을 잘라 높이 1600px로 축소'),
