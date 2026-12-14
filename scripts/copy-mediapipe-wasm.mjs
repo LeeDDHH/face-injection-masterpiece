@@ -22,4 +22,10 @@ mkdirSync(to, { recursive: true })
 for (const file of FILES) {
   copyFileSync(resolve(from, file), resolve(to, file))
 }
-console.log(`copied MediaPipe wasm (${FILES.join(', ')}) -> ${to}`)
+// Apache-2.0 section 4: redistributing the runtime requires its LICENSE and NOTICE.
+// Served next to it at /mediapipe/wasm/LICENSE and /mediapipe/wasm/NOTICE.
+const pkg = resolve(root, 'node_modules/@mediapipe/tasks-vision')
+for (const file of ['LICENSE', 'NOTICE']) {
+  copyFileSync(resolve(pkg, file), resolve(to, file))
+}
+console.log(`copied MediaPipe wasm (${FILES.join(', ')}) + LICENSE, NOTICE -> ${to}`)
