@@ -8,6 +8,7 @@
 - 코드 구조: [docs/architecture.md](docs/architecture.md)
 - 구현 기록·검증 결과: [docs/implementation-notes.md](docs/implementation-notes.md)
 - 남은 작업: [docs/todo.md](docs/todo.md)
+- 서드파티 라이선스·출처: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - 테스트: [e2e/README.md](e2e/README.md), 수동 확인 항목: [docs/manual-checks.md](docs/manual-checks.md)
 
 ## 사용 기술

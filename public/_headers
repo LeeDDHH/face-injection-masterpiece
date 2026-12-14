@@ -18,6 +18,12 @@
 /models/*.task
   Content-Type: application/octet-stream
 
+# MediaPipe license files copied next to the runtime (scripts/copy-mediapipe-wasm.mjs) have no extension.
+/mediapipe/wasm/LICENSE
+  Content-Type: text/plain; charset=utf-8
+/mediapipe/wasm/NOTICE
+  Content-Type: text/plain; charset=utf-8
+
 # Vite build output under /assets/ has content hashes in the file names.
 /assets/*
   ! Cache-Control

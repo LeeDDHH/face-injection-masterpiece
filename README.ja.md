@@ -8,6 +8,7 @@
 - コード構成: [docs/architecture.md](docs/architecture.md)
 - 実装記録・検証結果: [docs/implementation-notes.md](docs/implementation-notes.md)
 - 残りの作業: [docs/todo.md](docs/todo.md)
+- サードパーティのライセンス・出典: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 - テスト: [e2e/README.md](e2e/README.md)、手動確認項目: [docs/manual-checks.md](docs/manual-checks.md)
 
 `docs/` の文書は韓国語のみで管理しています。
