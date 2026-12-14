@@ -8,6 +8,7 @@
 - コード構成: [docs/architecture.md](docs/architecture.md)
 - 実装記録・検証結果: [docs/implementation-notes.md](docs/implementation-notes.md)
 - 残りの作業: [docs/todo.md](docs/todo.md)
+- テスト: [e2e/README.md](e2e/README.md)、手動確認項目: [docs/manual-checks.md](docs/manual-checks.md)
 
 `docs/` の文書は韓国語のみで管理しています。
 
@@ -19,7 +20,7 @@
 | ビルド・開発サーバー | Vite 8 |
 | 顔認識 | MediaPipe Tasks Vision 1.4.0（Face Landmarker、WASM） |
 | 合成・撮影 | Canvas 2D API、`getUserMedia`、`canvas.toBlob` |
-| テスト・Lint | Vitest、oxlint |
+| テスト・Lint | Vitest、Playwright(E2E、Chrome の偽カメラ)、oxlint |
 | デプロイ | Cloudflare Workers の静的アセット（Wrangler） |
 
 - サーバー API はありません。顔認識と合成はすべてブラウザ内で行います。
@@ -50,6 +51,7 @@
 npm install
 npm run dev      # http://localhost:5173 （カメラは localhost か HTTPS でのみ動作）
 npm test
+npm run test:e2e # E2E(インストール済みの Google Chrome を使用)
 npm run build    # dist/
 ```
 

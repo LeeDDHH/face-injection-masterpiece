@@ -8,6 +8,7 @@
 - 코드 구조: [docs/architecture.md](docs/architecture.md)
 - 구현 기록·검증 결과: [docs/implementation-notes.md](docs/implementation-notes.md)
 - 남은 작업: [docs/todo.md](docs/todo.md)
+- 테스트: [e2e/README.md](e2e/README.md), 수동 확인 항목: [docs/manual-checks.md](docs/manual-checks.md)
 
 ## 사용 기술
 
@@ -17,7 +18,7 @@
 | 빌드·개발 서버 | Vite 8 |
 | 얼굴 인식 | MediaPipe Tasks Vision 1.4.0 (Face Landmarker, WASM) |
 | 합성·촬영 | Canvas 2D API, `getUserMedia`, `canvas.toBlob` |
-| 테스트·린트 | Vitest, oxlint |
+| 테스트·린트 | Vitest, Playwright(E2E, Chrome 가짜 카메라), oxlint |
 | 배포 | Cloudflare Workers 정적 자산 (Wrangler) |
 
 - 서버 API는 없다. 얼굴 인식과 합성은 모두 브라우저 안에서 한다.
@@ -48,6 +49,7 @@
 npm install
 npm run dev      # http://localhost:5173 (카메라는 localhost 또는 HTTPS에서만 동작)
 npm test
+npm run test:e2e # E2E (설치된 Google Chrome 사용)
 npm run build    # dist/
 ```
 
