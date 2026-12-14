@@ -26,7 +26,7 @@
 | `src/i18n/context.ts` | `useI18n()` → `{ locale, setLocale, t }`. 컴포넌트는 `t.키`로 문구를 쓴다. |
 | `src/i18n/LanguageSwitch.tsx` | 오른쪽 위 고정 언어 전환 버튼. |
 | `src/compositeMode.ts` | 합성 부위(눈 / 입 / 눈+입) 정의와 모드별로 그릴 칸 목록. |
-| `src/compositor.ts` | 그림을 그린 뒤 선택된 칸에 카메라 크롭을 좌우 반전(거울)으로 그림. 얼굴이 없으면 그 칸을 어두운 빈칸으로 둔다. 선택되지 않은 칸은 원래 그림 그대로. |
+| `src/compositor.ts` | 그림을 그린 뒤 선택된 칸에 카메라 크롭을 그림. 기본은 좌우 반전(거울), ‘좌우 반전’ 토글을 켜면 카메라 방향 그대로. 얼굴이 없으면 그 칸을 어두운 빈칸으로 둔다. 선택되지 않은 칸은 원래 그림 그대로. |
 | `src/geometry.ts` | 얼굴 좌표 → 잘라낼 사각형 계산: 여백 추가, 목적지 칸 비율에 맞춤, 프레임 간 떨림 줄이기. 순수 함수라 단위 테스트 대상. |
 | `src/faceLandmarker.ts` | MediaPipe Face Landmarker 생성(`numFaces: 1`, VIDEO 모드, GPU 실패 시 CPU). 눈·입 랜드마크 번호 목록. |
 | `src/artworks.ts` | 작품 목록: 작품명·소장처(언어별), 이미지 경로·크기, 눈·입 칸 위치(px), 권리 기록(출처 URL·확인 날짜). |

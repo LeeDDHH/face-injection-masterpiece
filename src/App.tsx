@@ -16,6 +16,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'select' })
   // Kept here so the choice survives retakes and artwork changes.
   const [mode, setMode] = useState<CompositeMode>(DEFAULT_MODE)
+  const [flipped, setFlipped] = useState(false)
   const { t, locale } = useI18n()
 
   let content
@@ -25,6 +26,8 @@ export default function App() {
         artwork={screen.artwork}
         mode={mode}
         onModeChange={setMode}
+        flipped={flipped}
+        onFlippedChange={setFlipped}
         onBack={() => setScreen({ kind: 'select' })}
         onCapture={(photo) => setScreen({ kind: 'result', artwork: screen.artwork, photo })}
       />
